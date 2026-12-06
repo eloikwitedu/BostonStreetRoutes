@@ -5,6 +5,7 @@ class Dijkstra:
     def __init__(self, G):
         self.G = G
 
+        self.vertices_explored = 0
         self.dist = {}
         self.parent = {}
         self.s = None
@@ -12,6 +13,7 @@ class Dijkstra:
 
     def shortest_path(self, s, t):
         # The Dijkstra min-heap pseudocode goes here
+        vertices_explored = 0
         G = self.G
         dist, parent = {}, {}
         for v in G.nodes:
@@ -28,7 +30,10 @@ class Dijkstra:
             if d > dist[u]:
                 continue
 
+            vertices_explored += 1
+
             if u == t:
+                self.vertices_explored = vertices_explored
                 self.dist, self.parent, self.s, self.t = dist, parent, s, t
                 return dist[t]
 
@@ -40,6 +45,7 @@ class Dijkstra:
 
                     Q.insert(dist[v], v)
 
+        self.vertices_explored = vertices_explored
         self.dist, self.parent, self.s, self.t = dist, parent, s, t
         return float('inf')
 
@@ -57,3 +63,6 @@ class Dijkstra:
 
         path.reverse()
         return path
+
+    def getVerticesExplored(self):
+        return self.vertices_explored

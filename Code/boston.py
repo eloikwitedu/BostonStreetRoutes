@@ -71,3 +71,56 @@ class BostonNetwork:
         elapsed = 1000 * (time.perf_counter() - start_time)
 
         return result, elapsed
+
+
+    def run_experiment(self, s, t, imp="dijkstra"):
+        match imp:
+            case "networkx":
+                distance, runtime = self.time_measure(
+                    self.shortest_path, s, t, "networkx"
+                )
+
+                path, _ = self.get_path(s, t, "networkx")
+                vertices_explored = None
+
+            case "dijkstra":
+                dijkstra = Dijkstra(self.G)
+
+                distance, runtime = self.time_measure(
+                    dijkstra.shortest_path, s, t
+                )
+
+                path = dijkstra.get_path()
+                vertices_explored = dijkstra.getVerticesExplored()
+
+        return {
+            "source": s,
+            "target": t,
+            "algorithm": imp,
+            "distance": distance,
+            "runtime_ms": runtime,
+            "vertices_in_path": len(path),
+            "vertices_explored": vertices_explored
+        }
+
+    def visualize(self, s=None, t=None, imp="dijkstra"):
+        if s is None or t is None:
+            ox.plot_graph(
+                self.G,
+                node_size=2,
+                edge_linewidth=0.5
+            )
+        else:
+            path, _ = self.get_path(s, t, imp)
+
+            if not path:
+                return
+
+            ox.plot_graph_route(
+                self.G,
+                path,
+                route_color="red",
+                route_linewidth=6,
+                node_size=0,
+                orig_dest_size=200
+            )
