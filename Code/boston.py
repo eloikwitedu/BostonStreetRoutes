@@ -2,11 +2,31 @@ import osmnx as ox
 import networkx as nx
 import time
 
+from pathlib import Path
 from dijkstra import Dijkstra
+from astar import AStar
+
 
 class BostonNetwork:
     def __init__(self, path):
-        self.G = ox.load_graphml(path)
+        p = Path(path)
+        script_dir = Path(__file__).resolve().parent
+        repo_dir = script_dir.parent
+
+        candidates = [
+            p,
+            script_dir / p,
+            script_dir / p.name,
+            repo_dir / "Data" / p.name,
+        ]
+
+        resolved = next((c for c in candidates if c.exists()), None)
+        if resolved is None:
+            raise FileNotFoundError(
+                f"Could not find graph file '{path}'. Checked: {[str(c) for c in candidates]}"
+            )
+
+        self.G = ox.load_graphml(resolved)
         self.nodes = list(self.G.nodes)
 
     def getGraph(self):
@@ -19,7 +39,7 @@ class BostonNetwork:
         return self.getGraph().number_of_nodes()
 
     def getEdgeCount(self):
-            return self.getGraph().number_of_edges()
+        return self.getGraph().number_of_edges()
 
     def get_path(self, s, t, imp="dijkstra"):
         path = []
@@ -39,13 +59,17 @@ class BostonNetwork:
                 dijkstra = Dijkstra(self.getGraph())
                 dijkstra.shortest_path(s, t)
                 path = dijkstra.get_path()
+            case "astar":
+                astar = AStar(self.getGraph())
+                astar.shortest_path(s, t)
+                path = astar.get_path()
 
         return path, len(path)
 
-    def shortest_path(self, s, t, imp = "dijkstra"):
+    def shortest_path(self, s, t, imp="dijkstra"):
         distance = float('inf')
 
-        match imp: 
+        match imp:
             case "networkx":
                 try:
                     distance = nx.shortest_path_length(
@@ -59,9 +83,11 @@ class BostonNetwork:
             case "dijkstra":
                 dijkstra = Dijkstra(self.getGraph())
                 distance = dijkstra.shortest_path(s, t)
-        
-        return distance
+            case "astar":
+                astar = AStar(self.getGraph())
+                distance = astar.shortest_path(s, t)
 
+        return distance
 
     def time_measure(self, func, *args):
         start_time = time.perf_counter()
@@ -71,56 +97,3 @@ class BostonNetwork:
         elapsed = 1000 * (time.perf_counter() - start_time)
 
         return result, elapsed
-
-
-    def run_experiment(self, s, t, imp="dijkstra"):
-        match imp:
-            case "networkx":
-                distance, runtime = self.time_measure(
-                    self.shortest_path, s, t, "networkx"
-                )
-
-                path, _ = self.get_path(s, t, "networkx")
-                vertices_explored = None
-
-            case "dijkstra":
-                dijkstra = Dijkstra(self.G)
-
-                distance, runtime = self.time_measure(
-                    dijkstra.shortest_path, s, t
-                )
-
-                path = dijkstra.get_path()
-                vertices_explored = dijkstra.getVerticesExplored()
-
-        return {
-            "source": s,
-            "target": t,
-            "algorithm": imp,
-            "distance": distance,
-            "runtime_ms": runtime,
-            "vertices_in_path": len(path),
-            "vertices_explored": vertices_explored
-        }
-
-    def visualize(self, s=None, t=None, imp="dijkstra"):
-        if s is None or t is None:
-            ox.plot_graph(
-                self.G,
-                node_size=2,
-                edge_linewidth=0.5
-            )
-        else:
-            path, _ = self.get_path(s, t, imp)
-
-            if not path:
-                return
-
-            ox.plot_graph_route(
-                self.G,
-                path,
-                route_color="red",
-                route_linewidth=6,
-                node_size=0,
-                orig_dest_size=200
-            )

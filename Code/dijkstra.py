@@ -1,19 +1,23 @@
 import osmnx as ox
 from minheap import MinHeap
 
+
 class Dijkstra:
     def __init__(self, G):
         self.G = G
 
-        self.vertices_explored = 0
         self.dist = {}
         self.parent = {}
         self.s = None
         self.t = None
+        self.stats = {
+            "nodes_popped": 0,
+            "nodes_expanded": 0,
+            "edges_relaxed": 0,
+        }
 
     def shortest_path(self, s, t):
         # The Dijkstra min-heap pseudocode goes here
-        vertices_explored = 0
         G = self.G
         dist, parent = {}, {}
         for v in G.nodes:
@@ -21,21 +25,33 @@ class Dijkstra:
             parent[v] = None
         dist[s] = 0
 
+        stats = {
+            "nodes_popped": 0,
+            "nodes_expanded": 0,
+            "edges_relaxed": 0,
+        }
+
         Q = MinHeap()
         Q.insert(0, s)
 
         while not Q.is_empty():
             d, u = Q.extract_min()
+            stats["nodes_popped"] += 1
 
             if d > dist[u]:
                 continue
 
-            vertices_explored += 1
-
             if u == t:
-                self.vertices_explored = vertices_explored
-                self.dist, self.parent, self.s, self.t = dist, parent, s, t
+                self.dist, self.parent, self.s, self.t, self.stats = (
+                    dist,
+                    parent,
+                    s,
+                    t,
+                    stats,
+                )
                 return dist[t]
+
+            stats["nodes_expanded"] += 1
 
             for u, v, key, data in G.out_edges(u, keys=True, data=True):
                 w = data["length"]
@@ -44,9 +60,15 @@ class Dijkstra:
                     parent[v] = u
 
                     Q.insert(dist[v], v)
+                    stats["edges_relaxed"] += 1
 
-        self.vertices_explored = vertices_explored
-        self.dist, self.parent, self.s, self.t = dist, parent, s, t
+        self.dist, self.parent, self.s, self.t, self.stats = (
+            dist,
+            parent,
+            s,
+            t,
+            stats,
+        )
         return float('inf')
 
     def get_path(self):
@@ -63,6 +85,3 @@ class Dijkstra:
 
         path.reverse()
         return path
-
-    def getVerticesExplored(self):
-        return self.vertices_explored
