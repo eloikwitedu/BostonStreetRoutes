@@ -1,10 +1,8 @@
 from minheap import MinHeap
 
-
 class BidirectionalDijkstra:
     def __init__(self, G):
         self.G = G
-
         self.dist_f = {}
         self.dist_b = {}
         self.parent_f = {}
@@ -23,12 +21,10 @@ class BidirectionalDijkstra:
         G = self.G
         inf = float("inf")
 
-        # Sparse dicts: only nodes actually reached get an entry.
         dist_f, dist_b = {s: 0.0}, {t: 0.0}
         parent_f, parent_b = {s: None}, {t: None}
         closed_f, closed_b = set(), set()
         stats = {"nodes_popped": 0, "nodes_expanded": 0, "edges_relaxed": 0}
-
         best, meeting = inf, None
 
         def save():
@@ -40,7 +36,6 @@ class BidirectionalDijkstra:
         if s not in G or t not in G:
             save()
             return inf
-
         if s == t:
             best, meeting = 0.0, s
             save()
@@ -51,19 +46,16 @@ class BidirectionalDijkstra:
         Qb.insert(0.0, t)
 
         while not Qf.is_empty() and not Qb.is_empty():
-            # Termination: no unexplored path can beat `best`.
             if Qf.peek_priority() + Qb.peek_priority() >= best:
                 break
 
             if Qf.peek_priority() <= Qb.peek_priority():
-                # ---- forward step ----
                 d, u = Qf.extract_min()
                 stats["nodes_popped"] += 1
                 if u in closed_f or d > dist_f[u]:
                     continue
                 closed_f.add(u)
                 stats["nodes_expanded"] += 1
-
                 for _, v, _, data in G.out_edges(u, keys=True, data=True):
                     nd = d + data["length"]
                     if nd < dist_f.get(v, inf):
@@ -75,7 +67,6 @@ class BidirectionalDijkstra:
                         best = nd + dist_b[v]
                         meeting = v
             else:
-                # ---- backward step (walk edges in reverse) ----
                 d, u = Qb.extract_min()
                 stats["nodes_popped"] += 1
                 if u in closed_b or d > dist_b[u]:
@@ -87,7 +78,7 @@ class BidirectionalDijkstra:
                     nd = d + data["length"]
                     if nd < dist_b.get(v, inf):
                         dist_b[v] = nd
-                        parent_b[v] = u  # next node on the way to t
+                        parent_b[v] = u
                         Qb.insert(nd, v)
                         stats["edges_relaxed"] += 1
                     if v in dist_f and nd + dist_f[v] < best:
@@ -100,8 +91,7 @@ class BidirectionalDijkstra:
     def get_path(self):
         if self.meeting is None or self.best == float("inf"):
             return []
-
-        # s -> meeting (follow forward parents, then reverse)
+            
         left = []
         cur = self.meeting
         while cur is not None:
@@ -109,11 +99,9 @@ class BidirectionalDijkstra:
             cur = self.parent_f[cur]
         left.reverse()
 
-        # meeting -> t (follow backward parents, which point toward t)
         right = []
         cur = self.parent_b[self.meeting]
         while cur is not None:
             right.append(cur)
             cur = self.parent_b[cur]
-
         return left + right
